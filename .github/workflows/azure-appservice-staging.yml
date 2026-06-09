@@ -89,14 +89,26 @@ jobs:
             --query "[?name=='POSTGRES_DATABASE_URL'].value | [0]" \
             -o tsv)"
 
+          POSTGRES_APP_ROLE="$(az webapp config appsettings list \
+            --name "${AZURE_WEBAPP_NAME}" \
+            --resource-group "${RESOURCE_GROUP}" \
+            --query "[?name=='POSTGRES_APP_ROLE'].value | [0]" \
+            -o tsv)"
+
           if [[ -z "${POSTGRES_DATABASE_URL}" ]]; then
             echo "POSTGRES_DATABASE_URL is not configured on ${AZURE_WEBAPP_NAME}"
+            exit 1
+          fi
+
+          if [[ -z "${POSTGRES_APP_ROLE}" ]]; then
+            echo "POSTGRES_APP_ROLE is not configured on ${AZURE_WEBAPP_NAME}"
             exit 1
           fi
 
           {
             echo "AZURE_RESOURCE_GROUP=${RESOURCE_GROUP}"
             echo "POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}"
+            echo "POSTGRES_APP_ROLE=${POSTGRES_APP_ROLE}"
           } >> "${GITHUB_ENV}"
 
       - name: Install dependencies
