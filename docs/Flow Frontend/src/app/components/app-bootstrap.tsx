@@ -14,7 +14,7 @@ import {
   type AuthContextSummary,
   type OverviewBootstrapSnapshot,
 } from "./api-client";
-import { loadSession, type AuthSession } from "./auth-session";
+import { clearSession, loadSession, type AuthSession } from "./auth-session";
 import { SESSION_CHANGED_EVENT, FACILITY_CONTEXT_CHANGED_EVENT } from "./app-events";
 import {
   completeMicrosoftSignIn,
@@ -48,6 +48,22 @@ const AppBootstrapContext = createContext<AppBootstrapContextValue | null>(null)
 
 function messageFromError(error: unknown) {
   return error instanceof Error ? error.message : "Flow could not finish startup.";
+}
+
+function isRejectedSessionError(error: unknown) {
+  const message = messageFromError(error).toLowerCase();
+  return (
+    message.includes("unauthorized") ||
+    message.includes("missing an access token") ||
+    message.includes("not provisioned") ||
+    message.includes("account has been archived") ||
+    message.includes("account is suspended") ||
+    message.includes("missing role assignments") ||
+    message.includes("not linked to microsoft entra") ||
+    message.includes("wrong tenant") ||
+    message.includes("guest and b2b microsoft accounts are not allowed") ||
+    message.includes("not active in the directory")
+  );
 }
 
 function fallbackPathFromWindow() {
@@ -109,7 +125,21 @@ export function AppBootstrapProvider({ children }: { children: ReactNode }) {
       setPhase("session_restoration");
 
       setPhase("context_loading");
-      const context = await auth.getContext();
+      let context: AuthContextSummary;
+      try {
+        context = await auth.getContext();
+      } catch (nextError) {
+        if (isRejectedSessionError(nextError)) {
+          clearSession();
+          restoredSessionKeyRef.current = null;
+          setSession(null);
+          setAuthContext(null);
+          setOverviewSnapshot(null);
+          setPhase("idle");
+          return null;
+        }
+        throw nextError;
+      }
       const activeFacilityId =
         context.activeFacilityId ||
         context.facilityId ||
