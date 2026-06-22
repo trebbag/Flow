@@ -38,7 +38,7 @@ jobs:
           fi
 
       - name: Checkout at release tag
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.release_tag }}
           fetch-depth: 0
@@ -67,7 +67,7 @@ jobs:
       DATABASE_URL: file:./prisma/dev.db
     steps:
       - name: Checkout at release SHA
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.preflight.outputs.release_sha }}
 
@@ -141,7 +141,7 @@ jobs:
           if [[ "$missing" -eq 1 ]]; then exit 1; fi
 
       - name: Checkout at release SHA
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.preflight.outputs.release_sha }}
 
